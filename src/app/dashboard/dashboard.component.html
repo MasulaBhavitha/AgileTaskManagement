@@ -1,0 +1,136 @@
+<div class="dashboard-page" [class.dark-mode]="isDarkMode">
+  <header class="dashboard-header">
+    <div class="title-block">
+      <h1>Dashboard</h1>
+      <p>See task health, weekly output, and recent updates at a glance.</p>
+    </div>
+    <div class="header-actions">
+      <button class="back-btn" (click)="goToBoard()">Back to Board</button>
+    </div>
+  </header>
+
+  <section class="summary-row">
+    <div class="summary-card">
+      <p>Total Tasks</p>
+      <h2>{{ totalTasksCount }}</h2>
+    </div>
+    <div class="summary-card accent-blue">
+      <p>Tasks in To Do</p>
+      <h2>{{ todoTasksCount }}</h2>
+    </div>
+    <div class="summary-card accent-amber">
+      <p>Tasks in Progress</p>
+      <h2>{{ inProgressTasksCount }}</h2>
+    </div>
+    <div class="summary-card accent-green">
+      <p>Tasks Completed</p>
+      <h2>{{ doneTasksCount }}</h2>
+    </div>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="panel charts-panel">
+      <div class="panel-header">
+        <div>
+          <h3>Visual Analytics</h3>
+          <p>Distribution and weekly productivity</p>
+        </div>
+        <span class="pill">{{ totalTasksCount }} tasks</span>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h4>Task Distribution</h4>
+          <div class="chart-body">
+            <canvas
+              baseChart
+              [data]="pieChartData"
+              [options]="pieChartOptions"
+              [type]="'pie'">
+            </canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h4>Weekly Productivity</h4>
+          <div class="chart-body">
+            <canvas
+              baseChart
+              [data]="barChartData"
+              [options]="barChartOptions"
+              [type]="'bar'">
+            </canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel progress-panel">
+      <div class="panel-header">
+        <div>
+          <h3>Overall Completion</h3>
+          <p>Track how much you’ve shipped</p>
+        </div>
+        <span class="pill strong">{{ completionPercentage }}%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="completionPercentage"></div>
+      </div>
+      <div class="progress-stats">
+        <div>
+          <span>Completed</span>
+          <strong>{{ doneTasksCount }}</strong>
+        </div>
+        <div>
+          <span>Total</span>
+          <strong>{{ totalTasksCount }}</strong>
+        </div>
+        <div>
+          <span>Overdue</span>
+          <strong>{{ overdueTasksCount }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel recent-panel">
+      <div class="panel-header">
+        <div>
+          <h3>Recent Activity</h3>
+          <p>Latest task updates</p>
+        </div>
+        <span class="pill">Last 5</span>
+      </div>
+      <div class="recent-list" *ngIf="recentTasks.length > 0; else emptyRecent">
+        <div class="recent-item" *ngFor="let task of recentTasks">
+          <div>
+            <strong>{{ task.title }}</strong>
+            <p>{{ task.description || 'No description provided.' }}</p>
+          </div>
+          <div class="recent-meta">
+            <span class="status-tag">{{ task.status }}</span>
+            <span class="date-tag">{{ task.createdDate || task.dueDate || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+      <ng-template #emptyRecent>
+        <div class="empty-state">
+          No recent activity yet. Add tasks on the board to see updates here.
+        </div>
+      </ng-template>
+    </section>
+
+    <aside class="panel profile-panel">
+      <div class="panel-header">
+        <div>
+          <h3>User Profile</h3>
+          <p>Active session</p>
+        </div>
+      </div>
+      <div class="profile-card">
+        <div class="profile-meta">
+          <span>Signed in as</span>
+          <strong>{{ userEmail }}</strong>
+        </div>
+        <button class="logout-btn" (click)="logout()">Logout</button>
+      </div>
+    </aside>
+  </div>
+</div>

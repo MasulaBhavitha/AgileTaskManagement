@@ -1,0 +1,426 @@
+<div class="main-container" [class.dark-mode]="isDarkMode">
+
+  <!-- NOTIFICATIONS -->
+  <div class="notifications-container" *ngIf="notifications.length > 0">
+    <div class="notification" *ngFor="let notif of notifications; let i = index" [ngClass]="notif.type">
+      <div class="notification-content">
+        <strong>
+          {{
+          notif.type === 'success' ? 'Success ✅' :
+          notif.type === 'error' ? 'Success ✅ ' :
+          notif.type === 'overdue' ? 'Overdue ⚠️' :
+          notif.type === 'warning' ? 'Deadline 🗓️' :
+          'Notice ℹ️'
+          }}
+        </strong>
+        {{ notif.message }}
+      </div>
+      <button class="close-notification-btn" (click)="dismissNotification(i)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <img src="assets/logo.png" alt="TaskTracker Logo" class="app-logo">
+        <h1><span class="text-purple">Task</span><span class="text-gradient">Tracker</span></h1>
+      </div>
+      <div class="header-controls-top">
+        <div class="admin-profile" (mouseenter)="showProfileDropdown = true" (mouseleave)="showProfileDropdown = false"
+          style="position: relative; cursor: pointer;">
+          <div class="avatar-circle">
+            <span class="avatar-glyph">{{ getAvatarGlyph(currentUser?.avatar) }}</span>
+          </div>
+          <div class="admin-info">
+            <span class="admin-name">{{ currentUser?.username || 'Guest' }}</span>
+            <span class="admin-role">{{ currentUser?.role || 'User' }}</span>
+          </div>
+
+          <!-- Profile Dropdown -->
+          <div class="profile-dropdown" *ngIf="showProfileDropdown">
+            <button class="dropdown-item" (click)="editProfile()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              Edit Profile
+            </button>
+            <button class="dropdown-item" (click)="openDashboardPage()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              Dashboard
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-danger" (click)="logout()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              Log Out
+            </button>
+          </div>
+        </div>
+        <button class="theme-toggle" (click)="toggleTheme()">
+          {{ isDarkMode ? '☀️' : '🌙' }}
+        </button>
+      </div>
+    </div>
+    <div class="header-bottom">
+      <input class="search" placeholder="Search tasks..." [(ngModel)]="searchTerm">
+      <button class="add-column-btn" (click)="showAddColumnModal = true">+ Add Column</button>
+      <button class="edit-column-header-btn" (click)="openEditColumnModal()">Edit Column</button>
+    </div>
+  </header>
+
+  <div class="dashboard-shell">
+    <div class="dashboard-shell-header">
+      <h3>Dashboard</h3>
+      <button class="overdue-toggle-btn" [class.active]="showOnlyOverdueTasks" (click)="showOnlyOverdueTasks = !showOnlyOverdueTasks">
+        {{ showOnlyOverdueTasks ? 'Show All Tasks' : 'Overdue Tasks Only' }}
+      </button>
+    </div>
+
+    <div class="completion-summary">
+      <div class="completion-text">
+        Completion: <strong>{{ completionPercentage }}%</strong>
+        <span>({{ doneTasksCount }}/{{ totalTasksCount }} tasks done)</span>
+      </div>
+      <div class="completion-track">
+        <div class="completion-fill" [style.width.%]="completionPercentage"></div>
+      </div>
+    </div>
+
+    <div class="column-dashboard" *ngIf="columns.length > 0">
+      <div class="dashboard-card overdue-card">
+        <div class="dashboard-card-header">
+          <div class="dashboard-title">
+            <span class="dot overdue-dot"></span>
+            <h4>Overdue Tasks</h4>
+          </div>
+          <span class="dashboard-count">{{ overdueTasksCount }}</span>
+        </div>
+        <div class="dashboard-progress-label">
+          <span>Overdue Rate</span>
+          <strong>{{ overduePercentage }}%</strong>
+        </div>
+        <div class="dashboard-progress-track">
+          <div class="dashboard-progress-fill overdue-fill" [style.width.%]="overduePercentage"></div>
+        </div>
+      </div>
+
+      <div class="dashboard-card" *ngFor="let stat of columnDashboardStats; trackBy: trackByColumnStatId">
+        <div class="dashboard-card-header">
+          <div class="dashboard-title">
+            <span class="dot" [ngClass]="stat.colorClass || 'dot-blue'"></span>
+            <h4>{{ stat.title }}</h4>
+          </div>
+          <span class="dashboard-count">{{ stat.taskCount }}</span>
+        </div>
+        <div class="dashboard-progress-label">
+          <span>Progress</span>
+          <strong>{{ stat.progress }}%</strong>
+        </div>
+        <div class="dashboard-progress-track">
+          <div class="dashboard-progress-fill" [style.width.%]="stat.progress"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board" cdkDropListGroup>
+
+    <!-- DYNAMIC COLUMNS -->
+    <div class="column" *ngFor="let col of columns">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="dot" [ngClass]="col.colorClass || 'dot-blue'"></span>
+          <h3>{{ col.title }}</h3>
+          <span class="count">{{ col.tasks.length }}</span>
+        </div>
+        <div class="column-actions" style="position: relative;">
+          <!-- Filter Menu Popover -->
+          <div class="filter-menu" *ngIf="col.showFilterMenu" (click)="$event.stopPropagation()">
+            <div class="filter-header">
+              <h4>Filter Tasks</h4>
+              <button class="close-filter-btn" (click)="col.showFilterMenu = false">✕</button>
+            </div>
+
+            <label class="filter-label">Priority</label>
+            <select class="filter-select" [(ngModel)]="col.filterPriority" (change)="saveData()">
+              <option value="all">All Priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+
+            <label class="filter-label">Deadline Month</label>
+            <select class="filter-select" [(ngModel)]="col.filterMonth" (change)="saveData()">
+              <option value="all">All Months</option>
+              <option value="01">January</option>
+              <option value="02">February</option>
+              <option value="03">March</option>
+              <option value="04">April</option>
+              <option value="05">May</option>
+              <option value="06">June</option>
+              <option value="07">July</option>
+              <option value="08">August</option>
+              <option value="09">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12">December</option>
+            </select>
+
+            <label class="filter-label"
+              style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; cursor: pointer; color: #ef4444; font-weight: 700;">
+              <input type="checkbox" [(ngModel)]="col.filterOverdue" (change)="saveData()" style="cursor: pointer;">
+              Overdue Tasks Only
+            </label>
+
+            <button class="clear-filters-btn" (click)="clearFilters(col)"
+              *ngIf="col.filterPriority !== 'all' || col.filterMonth !== 'all' || col.filterOverdue">
+              Clear Filters
+            </button>
+          </div>
+
+          <!-- Existing Action Buttons -->
+          <button class="filter-btn"
+            [class.active]="col.filterPriority !== 'all' || col.filterMonth !== 'all' || col.filterOverdue"
+            (click)="toggleFilterMenu(col, $event)" title="Filter Tasks">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </button>
+          <button class="add-btn" (click)="openAddModal(col.id)">+</button>
+          <button class="delete-column-btn" (click)="deleteColumn(col.id)" title="Delete Column">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="list" (click)="col.showFilterMenu = false" cdkDropList [id]="col.id" [cdkDropListData]="col.tasks"
+        (cdkDropListDropped)="drop($event)">
+
+        <div class="card" *ngFor="let t of filterTasks(col); trackBy: trackByTaskId" cdkDrag
+          [cdkDragDisabled]="t.isEditing">
+
+          <!-- TASK DISPLAY -->
+          <div class="task-view-mode" [class.hidden]="t.isEditing">
+            <div class="card-top">
+              <span class="card-title">{{ t.title }}</span>
+              <div class="card-actions">
+                <button (click)="startEdit(t)" title="Edit Task">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                </button>
+                <button (click)="openDeleteModal(t)" title="Delete Task">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <p class="card-desc" *ngIf="t.description">{{ t.description }}</p>
+            <p class="card-deadline" *ngIf="t.dueDate">
+              <span class="deadline-label">Deadline:</span> 📅
+              <span class="deadline-date" [ngClass]="getDueDateStatus(t.dueDate)">{{ t.dueDate }}</span>
+            </p>
+            <div class="card-meta">
+              <span class="priority" [ngClass]="t.priority">{{ t.priority }}</span>
+              <span class="card-date">{{ t.createdDate }}</span>
+            </div>
+          </div>
+
+          <!-- TASK EDITING -->
+          <div class="task-edit-mode" [class.hidden]="!t.isEditing">
+            <input class="edit-input" [(ngModel)]="t.title" placeholder="Title">
+            <textarea class="edit-textarea" [(ngModel)]="t.description" placeholder="Description"></textarea>
+            <input class="edit-input" [(ngModel)]="t.dueDate" type="date">
+            <select class="edit-select" [(ngModel)]="t.priority">
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+            </select>
+            <div class="edit-actions">
+              <button class="save-btn" (click)="saveInlineTask(t)">Save</button>
+              <button class="cancel-btn" (click)="t.isEditing = false">Cancel</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="empty-state" *ngIf="col.tasks.length === 0">
+          No tasks yet<br>
+          <span class="add-link" (click)="openAddModal(col.id)">+ Add a task</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ADD COLUMN MODAL -->
+  <div class="modal-overlay" *ngIf="showAddColumnModal" (click)="closeModals()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Add New Column</h3>
+      <input class="modal-input" [(ngModel)]="newColumnTitle" placeholder="Column Name *">
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
+        <button class="save-btn" (click)="addColumn()">Add Column</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TASK MODAL -->
+  <div class="modal-overlay" *ngIf="showAddModal" (click)="closeModals()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Add New Task</h3>
+      <input class="modal-input" [(ngModel)]="newTask.title" placeholder="Task title *">
+      <textarea class="modal-textarea" [(ngModel)]="newTask.description"
+        placeholder="Description (optional)"></textarea>
+      <label class="modal-label">Due Date</label>
+      <input class="modal-input" [(ngModel)]="newTask.dueDate" type="date">
+      <label class="modal-label">Priority</label>
+      <select class="modal-select" [(ngModel)]="newTask.priority">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
+        <button class="save-btn" (click)="confirmAddTask()">Add Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT COLUMN MODAL -->
+  <div class="modal-overlay" *ngIf="showEditColumnModal" (click)="closeModals()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Edit Column Name</h3>
+      <label class="modal-label">Select Column</label>
+      <select class="modal-select" [(ngModel)]="currentColumnToEditId" (ngModelChange)="onEditColumnTargetChange($event)">
+        <option *ngFor="let col of columns" [value]="col.id">{{ col.title }}</option>
+      </select>
+      <label class="modal-label">New Column Name</label>
+      <input class="modal-input" [(ngModel)]="editColumnTitle" placeholder="Column Name *">
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
+        <button class="save-btn" (click)="confirmEditColumn()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE TASK MODAL -->
+  <div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeModals()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Delete Task?</h3>
+      <p>Are you sure you want to delete <strong>{{ currentTask?.title }}</strong>?</p>
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
+        <button class="danger-btn" (click)="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE COLUMN MODAL -->
+  <div class="modal-overlay" *ngIf="showDeleteColumnModal" (click)="closeModals()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Delete Column?</h3>
+      <p>Are you sure you want to delete the <strong>{{ getColumnTitle(currentColumnToDeleteId) }}</strong>
+        column?<br><br>All tasks inside this column will be permanently deleted!</p>
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
+        <button class="danger-btn" (click)="confirmDeleteColumn()">Delete Column</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGOUT CONFIRMATION MODAL -->
+  <div class="modal-overlay" *ngIf="showLogoutModal" (click)="closeModals()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Log Out?</h3>
+      <p>Are you sure you want to log out of your account?</p>
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
+        <button class="danger-btn" (click)="confirmLogout()">Log Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT PROFILE MODAL -->
+  <div class="modal-overlay" *ngIf="showEditProfileModal" (click)="closeModals()">
+    <div class="modal profile-modal" (click)="$event.stopPropagation()">
+      <h3>Edit Profile</h3>
+
+      <label class="modal-label">Username</label>
+      <input class="modal-input" [(ngModel)]="editUserObj.username" placeholder="Username *">
+
+      <label class="modal-label">Role</label>
+      <select class="modal-select" [(ngModel)]="editUserObj.role">
+        <option value="student">Student</option>
+        <option value="teacher">Teacher</option>
+        <option value="admin">Admin</option>
+      </select>
+
+      <label class="modal-label">Avatar</label>
+      <input class="modal-input" [(ngModel)]="avatarSearchTerm" placeholder="Search emoji">
+      <div class="avatar-picker-grid">
+        <button
+          type="button"
+          class="avatar-option-btn"
+          *ngFor="let option of filteredAvatarOptions"
+          [class.selected]="editUserObj.avatar === option.value"
+          (click)="editUserObj.avatar = option.value">
+          <span class="avatar-option-emoji">{{ option.value }}</span>
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
+        <button class="save-btn" (click)="saveProfile()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CELEBRATION ANIMATION -->
+  <div class="celebration-container" *ngIf="showCelebration" [style.left.px]="celebrationX"
+    [style.top.px]="celebrationY">
+    <div class="confetti" *ngFor="let i of confettiArray" [ngStyle]="getConfettiStyle(i)"></div>
+    <div class="light-burst"></div>
+  </div>
+
+</div>
+
