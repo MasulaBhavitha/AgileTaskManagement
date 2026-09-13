@@ -1,8 +1,11 @@
 <div class="dashboard-page" [class.dark-mode]="isDarkMode">
   <header class="dashboard-header">
-    <div class="title-block">
-      <h1>Dashboard</h1>
-      <p>See task health, weekly output, and recent updates at a glance.</p>
+    <div class="brand">
+      <img src="assets/logo.png" alt="TaskTracker Logo" class="app-logo">
+      <h1>
+        <span class="text-purple">Task</span><span class="text-gradient">Tracker</span>
+        <span class="page-indicator">| Dashboard</span>
+      </h1>
     </div>
     <div class="header-actions">
       <button class="back-btn" (click)="goToBoard()">Back to Board</button>

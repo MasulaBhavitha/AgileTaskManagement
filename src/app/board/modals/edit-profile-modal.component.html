@@ -1,0 +1,24 @@
+<div class="modal-overlay" (click)="cancelled.emit()">
+  <div class="modal profile-modal" (click)="$event.stopPropagation()">
+    <h3>Edit Profile</h3>
+    <label class="modal-label">Username</label>
+    <input class="modal-input" [(ngModel)]="user.username" placeholder="Username *">
+    <label class="modal-label">Role</label>
+    <select class="modal-select" [(ngModel)]="user.role">
+      <option value="student">Student</option>
+      <option value="teacher">Teacher</option>
+      <option value="admin">Admin</option>
+    </select>
+    <label class="modal-label">Avatar</label>
+    <div class="avatar-picker-grid">
+      <button type="button" class="avatar-option-btn" *ngFor="let option of avatarOptions"
+        [class.selected]="user.avatar === option.value" (click)="user.avatar = option.value">
+        <span class="avatar-option-emoji">{{ option.value }}</span>
+      </button>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel-btn" (click)="cancelled.emit()">Cancel</button>
+      <button class="save-btn" (click)="confirmed.emit()">Save Changes</button>
+    </div>
+  </div>
+</div>

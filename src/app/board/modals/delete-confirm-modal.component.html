@@ -1,0 +1,20 @@
+<div class="modal-overlay" (click)="cancelled.emit()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <ng-container *ngIf="mode === 'task'; else columnDelete">
+      <h3>Delete Task?</h3>
+      <p>Are you sure you want to delete <strong>{{ task?.title }}</strong>?</p>
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="cancelled.emit()">Cancel</button>
+        <button class="danger-btn" (click)="confirmed.emit()">Delete</button>
+      </div>
+    </ng-container>
+    <ng-template #columnDelete>
+      <h3>Delete Column?</h3>
+      <p>Are you sure you want to delete the <strong>{{ columnTitle }}</strong> column?<br><br>All tasks inside this column will be permanently deleted!</p>
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="cancelled.emit()">Cancel</button>
+        <button class="danger-btn" (click)="confirmed.emit()">Delete Column</button>
+      </div>
+    </ng-template>
+  </div>
+</div>

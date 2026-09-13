@@ -7,7 +7,7 @@
         <strong>
           {{
           notif.type === 'success' ? 'Success ✅' :
-          notif.type === 'error' ? 'Success ✅ ' :
+          notif.type === 'error' ? 'Error ❌' :
           notif.type === 'overdue' ? 'Overdue ⚠️' :
           notif.type === 'warning' ? 'Deadline 🗓️' :
           'Notice ℹ️'
@@ -29,11 +29,14 @@
     <div class="header-top">
       <div class="brand">
         <img src="assets/logo.png" alt="TaskTracker Logo" class="app-logo">
-        <h1><span class="text-purple">Task</span><span class="text-gradient">Tracker</span></h1>
+        <h1>
+          <span class="text-purple">Task</span><span class="text-gradient">Tracker</span>
+          <span class="page-indicator">| Board</span>
+        </h1>
       </div>
       <div class="header-controls-top">
         <div class="admin-profile" (mouseenter)="showProfileDropdown = true" (mouseleave)="showProfileDropdown = false"
-          style="position: relative; cursor: pointer;">
+          class="admin-profile profile-trigger">
           <div class="avatar-circle">
             <span class="avatar-glyph">{{ getAvatarGlyph(currentUser?.avatar) }}</span>
           </div>
@@ -83,75 +86,45 @@
       <input class="search" placeholder="Search tasks..." [(ngModel)]="searchTerm">
       <button class="add-column-btn" (click)="showAddColumnModal = true">+ Add Column</button>
       <button class="edit-column-header-btn" (click)="openEditColumnModal()">Edit Column</button>
+      <button class="overdue-toggle-btn overdue-toggle-control"
+              [class.active]="showOnlyOverdueTasks" 
+              (click)="showOnlyOverdueTasks = !showOnlyOverdueTasks">
+        {{ showOnlyOverdueTasks ? 'Hide Overdue' : 'Show Overdue Tasks' }}
+      </button>
     </div>
   </header>
 
-  <div class="dashboard-shell">
-    <div class="dashboard-shell-header">
-      <h3>Dashboard</h3>
-      <button class="overdue-toggle-btn" [class.active]="showOnlyOverdueTasks" (click)="showOnlyOverdueTasks = !showOnlyOverdueTasks">
-        {{ showOnlyOverdueTasks ? 'Show All Tasks' : 'Overdue Tasks Only' }}
-      </button>
+  <div class="completion-summary">
+    <div class="completion-text">
+      Completion: <strong>{{ completionPercentage }}%</strong>
+      <span>({{ doneTasksCount }}/{{ totalTasksCount }} tasks done)</span>
     </div>
-
-    <div class="completion-summary">
-      <div class="completion-text">
-        Completion: <strong>{{ completionPercentage }}%</strong>
-        <span>({{ doneTasksCount }}/{{ totalTasksCount }} tasks done)</span>
-      </div>
-      <div class="completion-track">
-        <div class="completion-fill" [style.width.%]="completionPercentage"></div>
-      </div>
-    </div>
-
-    <div class="column-dashboard" *ngIf="columns.length > 0">
-      <div class="dashboard-card overdue-card">
-        <div class="dashboard-card-header">
-          <div class="dashboard-title">
-            <span class="dot overdue-dot"></span>
-            <h4>Overdue Tasks</h4>
-          </div>
-          <span class="dashboard-count">{{ overdueTasksCount }}</span>
-        </div>
-        <div class="dashboard-progress-label">
-          <span>Overdue Rate</span>
-          <strong>{{ overduePercentage }}%</strong>
-        </div>
-        <div class="dashboard-progress-track">
-          <div class="dashboard-progress-fill overdue-fill" [style.width.%]="overduePercentage"></div>
-        </div>
-      </div>
-
-      <div class="dashboard-card" *ngFor="let stat of columnDashboardStats; trackBy: trackByColumnStatId">
-        <div class="dashboard-card-header">
-          <div class="dashboard-title">
-            <span class="dot" [ngClass]="stat.colorClass || 'dot-blue'"></span>
-            <h4>{{ stat.title }}</h4>
-          </div>
-          <span class="dashboard-count">{{ stat.taskCount }}</span>
-        </div>
-        <div class="dashboard-progress-label">
-          <span>Progress</span>
-          <strong>{{ stat.progress }}%</strong>
-        </div>
-        <div class="dashboard-progress-track">
-          <div class="dashboard-progress-fill" [style.width.%]="stat.progress"></div>
-        </div>
-      </div>
+    <div class="completion-track">
+      <div class="completion-fill" [style.width.%]="completionPercentage"></div>
     </div>
   </div>
 
-  <div class="board" cdkDropListGroup>
+  <div cdkDropListGroup>
+    <div class="board" cdkDropList [cdkDropListData]="columns"
+      (cdkDropListDropped)="dropColumn($event)" cdkDropListOrientation="horizontal">
 
-    <!-- DYNAMIC COLUMNS -->
+      <!-- DYNAMIC COLUMNS -->
     <div class="column" *ngFor="let col of columns">
-      <div class="column-header">
+      <div class="column-header" cdkDrag cdkDragRootElement=".column" cdkDragBoundary=".board" cdkDragLockAxis="x">
         <div class="column-title">
+          <button class="column-drag-handle" cdkDragHandle title="Drag column">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="9" y1="6" x2="15" y2="6"></line>
+              <line x1="9" y1="12" x2="15" y2="12"></line>
+              <line x1="9" y1="18" x2="15" y2="18"></line>
+            </svg>
+          </button>
           <span class="dot" [ngClass]="col.colorClass || 'dot-blue'"></span>
           <h3>{{ col.title }}</h3>
           <span class="count">{{ col.tasks.length }}</span>
         </div>
-        <div class="column-actions" style="position: relative;">
+        <div class="column-actions column-actions-menu">
           <!-- Filter Menu Popover -->
           <div class="filter-menu" *ngIf="col.showFilterMenu" (click)="$event.stopPropagation()">
             <div class="filter-header">
@@ -184,9 +157,8 @@
               <option value="12">December</option>
             </select>
 
-            <label class="filter-label"
-              style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; cursor: pointer; color: #ef4444; font-weight: 700;">
-              <input type="checkbox" [(ngModel)]="col.filterOverdue" (change)="saveData()" style="cursor: pointer;">
+            <label class="filter-label overdue-filter-label">
+              <input type="checkbox" [(ngModel)]="col.filterOverdue" (change)="saveData()">
               Overdue Tasks Only
             </label>
 
@@ -225,16 +197,29 @@
           </button>
         </div>
       </div>
-      <div class="list" (click)="col.showFilterMenu = false" cdkDropList [id]="col.id" [cdkDropListData]="col.tasks"
+      <div class="column-progress">
+        <div class="column-progress-label">
+          <span>Progress</span>
+          <strong>{{ getColumnProgress(col) }}%</strong>
+        </div>
+        <div class="column-progress-track">
+          <div class="column-progress-fill" [ngClass]="col.colorClass || 'dot-blue'"
+            [style.width.%]="getColumnProgress(col)"></div>
+        </div>
+      </div>
+      <div class="list" (click)="col.showFilterMenu = false" cdkDropList [id]="col.id"
+        [cdkDropListData]="col.tasks" [cdkDropListConnectedTo]="connectedDropListIds"
         (cdkDropListDropped)="drop($event)">
 
         <div class="card" *ngFor="let t of filterTasks(col); trackBy: trackByTaskId" cdkDrag
-          [cdkDragDisabled]="t.isEditing">
+          [cdkDragDisabled]="t.isEditing"
+          [class.card-overdue]="getDueDateStatus(t.dueDate) === 'deadline-overdue'">
 
           <!-- TASK DISPLAY -->
           <div class="task-view-mode" [class.hidden]="t.isEditing">
-            <div class="card-top">
+            <div class="card-top" cdkDragHandle>
               <span class="card-title">{{ t.title }}</span>
+              <span class="overdue-badge" *ngIf="getDueDateStatus(t.dueDate) === 'deadline-overdue'">Overdue</span>
               <div class="card-actions">
                 <button (click)="startEdit(t)" title="Edit Task">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -263,10 +248,53 @@
               <span class="priority" [ngClass]="t.priority">{{ t.priority }}</span>
               <span class="card-date">{{ t.createdDate }}</span>
             </div>
+
+            <div class="attachments-section">
+              <div class="attachments-header">
+                <h5 class="attachments-heading">
+                  ATTACHMENTS
+                  <button type="button" class="attachment-toggle" *ngIf="t.attachments && t.attachments.length > 0" (click)="t.showAttachments = t.showAttachments === false ? true : false; $event.stopPropagation()" (mousedown)="$event.stopPropagation()">
+                    {{ t.showAttachments === false ? 'Show' : 'Hide' }}
+                  </button>
+                </h5>
+                <div class="attachment-upload-wrapper" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()">
+                  <button type="button" class="attach-btn attachment-upload-button">
+                    Upload Attachment
+                  </button>
+                  <input type="file"
+                    title="Upload File"
+                    class="file-input-overlay"
+                    [attr.accept]="attachmentAccept" (change)="onAttachmentSelected(t, $event)" multiple>
+                </div>
+              </div>
+
+              <div class="attachments-grid" *ngIf="t.showAttachments !== false && t.attachments && t.attachments.length > 0">
+                <div class="attachment-item attachment-item-positioned" *ngFor="let att of t.attachments; trackBy: trackByAttachmentId">
+                  <button type="button" class="remove-attachment-btn" (click)="removeAttachment(t, att.id)" title="Remove Attachment">✕</button>
+                  <ng-container *ngIf="isImageAttachment(att); else fileAttachmentView">
+                    <img [src]="att.url" [alt]="att.name" class="attachment-image">
+                    <div class="attachment-meta attachment-meta-fixed">
+                      <span class="attachment-name">{{ att.name }}</span>
+                    </div>
+                  </ng-container>
+                  <ng-template #fileAttachmentView>
+                    <div class="attachment-file">
+                      <span class="attachment-file-ext">{{ att.name.split('.').pop()?.toUpperCase() || 'FILE' }}</span>
+                    </div>
+                    <div class="attachment-meta attachment-meta-fixed">
+                      <span class="attachment-name">{{ att.name }}</span>
+                    </div>
+                  </ng-template>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- TASK EDITING -->
-          <div class="task-edit-mode" [class.hidden]="!t.isEditing">
+          <div class="task-edit-mode" [class.hidden]="!t.isEditing"
+            (mousedown)="$event.stopPropagation()"
+            (touchstart)="$event.stopPropagation()"
+            (click)="$event.stopPropagation()"
+            (keydown)="$event.stopPropagation()">
             <input class="edit-input" [(ngModel)]="t.title" placeholder="Title">
             <textarea class="edit-textarea" [(ngModel)]="t.description" placeholder="Description"></textarea>
             <input class="edit-input" [(ngModel)]="t.dueDate" type="date">
@@ -275,6 +303,47 @@
               <option value="medium">medium</option>
               <option value="high">high</option>
             </select>
+
+            <div class="attachments-section">
+              <div class="attachments-header">
+                <h5 class="attachments-heading">
+                  Attachments
+                  <button type="button" class="attachment-toggle" (click)="t.showAttachments = t.showAttachments === false ? true : false; $event.stopPropagation()" (mousedown)="$event.stopPropagation()">
+                    {{ t.showAttachments === false ? 'Show' : 'Hide' }}
+                  </button>
+                </h5>
+                <div class="attachment-upload-wrapper" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()">
+                  <button type="button" class="attach-btn attachment-upload-button">
+                    Upload Attachment
+                  </button>
+                  <input type="file"
+                    title="Upload File"
+                    class="file-input-overlay"
+                    [attr.accept]="attachmentAccept" (change)="onAttachmentSelected(t, $event)" multiple>
+                </div>
+              </div>
+
+              <div class="attachments-grid" *ngIf="t.showAttachments !== false && t.attachments && t.attachments.length > 0">
+                <div class="attachment-item attachment-item-positioned" *ngFor="let att of t.attachments; trackBy: trackByAttachmentId">
+                  <button type="button" class="remove-attachment-btn" (click)="removeAttachment(t, att.id)" title="Remove Attachment">✕</button>
+                  <ng-container *ngIf="isImageAttachment(att); else fileAttachmentEdit">
+                    <img [src]="att.url" [alt]="att.name" class="attachment-image">
+                    <div class="attachment-meta attachment-meta-fixed">
+                      <span class="attachment-name">{{ att.name }}</span>
+                    </div>
+                  </ng-container>
+                  <ng-template #fileAttachmentEdit>
+                    <div class="attachment-file">
+                      <span class="attachment-file-ext">{{ att.name.split('.').pop()?.toUpperCase() || 'FILE' }}</span>
+                    </div>
+                    <div class="attachment-meta attachment-meta-fixed">
+                      <span class="attachment-name">{{ att.name }}</span>
+                    </div>
+                  </ng-template>
+                </div>
+              </div>
+            </div>
+
             <div class="edit-actions">
               <button class="save-btn" (click)="saveInlineTask(t)">Save</button>
               <button class="cancel-btn" (click)="t.isEditing = false">Cancel</button>
@@ -290,7 +359,15 @@
       </div>
     </div>
 
+    <div class="add-column-card" (click)="showAddColumnModal = true">
+      <div class="add-column-card-inner">
+        <span class="add-column-plus">+</span>
+        <span class="add-column-text">Add Column</span>
+      </div>
+    </div>
+
   </div>
+</div>
 
   <!-- ADD COLUMN MODAL -->
   <div class="modal-overlay" *ngIf="showAddColumnModal" (click)="closeModals()">
@@ -304,69 +381,20 @@
     </div>
   </div>
 
-  <!-- ADD TASK MODAL -->
-  <div class="modal-overlay" *ngIf="showAddModal" (click)="closeModals()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Add New Task</h3>
-      <input class="modal-input" [(ngModel)]="newTask.title" placeholder="Task title *">
-      <textarea class="modal-textarea" [(ngModel)]="newTask.description"
-        placeholder="Description (optional)"></textarea>
-      <label class="modal-label">Due Date</label>
-      <input class="modal-input" [(ngModel)]="newTask.dueDate" type="date">
-      <label class="modal-label">Priority</label>
-      <select class="modal-select" [(ngModel)]="newTask.priority">
-        <option value="low">Low</option>
-        <option value="medium">Medium</option>
-        <option value="high">High</option>
-      </select>
-      <div class="modal-actions">
-        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
-        <button class="save-btn" (click)="confirmAddTask()">Add Task</button>
-      </div>
-    </div>
-  </div>
+  <app-add-task-modal *ngIf="showAddModal" [newTask]="newTask"
+    (confirmed)="confirmAddTask()" (cancelled)="closeModals()"></app-add-task-modal>
 
-  <!-- EDIT COLUMN MODAL -->
-  <div class="modal-overlay" *ngIf="showEditColumnModal" (click)="closeModals()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Edit Column Name</h3>
-      <label class="modal-label">Select Column</label>
-      <select class="modal-select" [(ngModel)]="currentColumnToEditId" (ngModelChange)="onEditColumnTargetChange($event)">
-        <option *ngFor="let col of columns" [value]="col.id">{{ col.title }}</option>
-      </select>
-      <label class="modal-label">New Column Name</label>
-      <input class="modal-input" [(ngModel)]="editColumnTitle" placeholder="Column Name *">
-      <div class="modal-actions">
-        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
-        <button class="save-btn" (click)="confirmEditColumn()">Save Changes</button>
-      </div>
-    </div>
-  </div>
+  <app-edit-column-modal *ngIf="showEditColumnModal" [columns]="columns"
+    [columnId]="currentColumnToEditId" [(columnTitle)]="editColumnTitle"
+    (columnIdChange)="onEditColumnTargetChange($event)"
+    (confirmed)="confirmEditColumn()" (cancelled)="closeModals()"></app-edit-column-modal>
 
-  <!-- DELETE TASK MODAL -->
-  <div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeModals()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Delete Task?</h3>
-      <p>Are you sure you want to delete <strong>{{ currentTask?.title }}</strong>?</p>
-      <div class="modal-actions">
-        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
-        <button class="danger-btn" (click)="confirmDelete()">Delete</button>
-      </div>
-    </div>
-  </div>
+  <app-delete-confirm-modal *ngIf="showDeleteModal" mode="task" [task]="currentTask"
+    (confirmed)="confirmDelete()" (cancelled)="closeModals()"></app-delete-confirm-modal>
 
-  <!-- DELETE COLUMN MODAL -->
-  <div class="modal-overlay" *ngIf="showDeleteColumnModal" (click)="closeModals()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Delete Column?</h3>
-      <p>Are you sure you want to delete the <strong>{{ getColumnTitle(currentColumnToDeleteId) }}</strong>
-        column?<br><br>All tasks inside this column will be permanently deleted!</p>
-      <div class="modal-actions">
-        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
-        <button class="danger-btn" (click)="confirmDeleteColumn()">Delete Column</button>
-      </div>
-    </div>
-  </div>
+  <app-delete-confirm-modal *ngIf="showDeleteColumnModal" mode="column"
+    [columnTitle]="getColumnTitle(currentColumnToDeleteId)"
+    (confirmed)="confirmDeleteColumn()" (cancelled)="closeModals()"></app-delete-confirm-modal>
 
   <!-- LOGOUT CONFIRMATION MODAL -->
   <div class="modal-overlay" *ngIf="showLogoutModal" (click)="closeModals()">
@@ -380,40 +408,9 @@
     </div>
   </div>
 
-  <!-- EDIT PROFILE MODAL -->
-  <div class="modal-overlay" *ngIf="showEditProfileModal" (click)="closeModals()">
-    <div class="modal profile-modal" (click)="$event.stopPropagation()">
-      <h3>Edit Profile</h3>
-
-      <label class="modal-label">Username</label>
-      <input class="modal-input" [(ngModel)]="editUserObj.username" placeholder="Username *">
-
-      <label class="modal-label">Role</label>
-      <select class="modal-select" [(ngModel)]="editUserObj.role">
-        <option value="student">Student</option>
-        <option value="teacher">Teacher</option>
-        <option value="admin">Admin</option>
-      </select>
-
-      <label class="modal-label">Avatar</label>
-      <input class="modal-input" [(ngModel)]="avatarSearchTerm" placeholder="Search emoji">
-      <div class="avatar-picker-grid">
-        <button
-          type="button"
-          class="avatar-option-btn"
-          *ngFor="let option of filteredAvatarOptions"
-          [class.selected]="editUserObj.avatar === option.value"
-          (click)="editUserObj.avatar = option.value">
-          <span class="avatar-option-emoji">{{ option.value }}</span>
-        </button>
-      </div>
-
-      <div class="modal-actions">
-        <button class="cancel-btn" (click)="closeModals()">Cancel</button>
-        <button class="save-btn" (click)="saveProfile()">Save Changes</button>
-      </div>
-    </div>
-  </div>
+  <app-edit-profile-modal *ngIf="showEditProfileModal" [user]="editUserObj"
+    [avatarOptions]="avatarOptions" (confirmed)="saveProfile()"
+    (cancelled)="closeModals()"></app-edit-profile-modal>
 
   <!-- CELEBRATION ANIMATION -->
   <div class="celebration-container" *ngIf="showCelebration" [style.left.px]="celebrationX"
@@ -423,4 +420,3 @@
   </div>
 
 </div>
-

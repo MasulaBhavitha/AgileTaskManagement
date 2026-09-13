@@ -1,0 +1,16 @@
+<div class="modal-overlay" (click)="cancelled.emit()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <h3>Edit Column Name</h3>
+    <label class="modal-label">Select Column</label>
+    <select class="modal-select" [ngModel]="columnId" (ngModelChange)="columnIdChange.emit($event)">
+      <option *ngFor="let col of columns" [value]="col.id">{{ col.title }}</option>
+    </select>
+    <label class="modal-label">New Column Name</label>
+    <input class="modal-input" [ngModel]="columnTitle"
+      (ngModelChange)="columnTitleChange.emit($event)" placeholder="Column Name *">
+    <div class="modal-actions">
+      <button class="cancel-btn" (click)="cancelled.emit()">Cancel</button>
+      <button class="save-btn" (click)="confirmed.emit()">Save Changes</button>
+    </div>
+  </div>
+</div>

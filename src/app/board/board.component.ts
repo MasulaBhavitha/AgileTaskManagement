@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { HttpClient } from '@angular/common/http';
-import { Task } from '../models/task.model';
+import { Task, TaskAttachment } from '../models/task.model';
+import { User } from '../models/user.model';
 import { Router } from '@angular/router';
 
 interface Column {
@@ -38,6 +39,22 @@ export interface AppNotification {
 })
 export class BoardComponent implements OnInit {
   private readonly mockApiBase = 'https://httpbin.org';
+  private readonly maxAttachmentSizeBytes = 5 * 1024 * 1024;
+  private readonly allowedAttachmentMimeTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+    'application/pdf',
+    'text/plain',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  ];
+  readonly attachmentAccept = 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt';
 
   columns: Column[] = [];
 
@@ -80,45 +97,19 @@ export class BoardComponent implements OnInit {
   lastCelebrationTime: number = 0;
   confettiArray: number[] = Array.from({ length: 75 }, (_, i) => i);
 
-  currentUser: any = null;
+  currentUser: User | null = null;
   showProfileDropdown: boolean = false;
-  editUserObj: any = {};
-  avatarSearchTerm: string = '';
+  editUserObj: User = { email: '', username: '', role: '', avatar: '' };
   readonly avatarOptions = [
     { value: '🧑‍💻', label: 'Developer' },
     { value: '👩‍🎨', label: 'Artist' },
     { value: '🧠', label: 'Strategist' },
     { value: '🧑‍🎓', label: 'Student' },
-    { value: '👩‍🔬', label: 'Scientist' },
-    { value: '🧑‍🏫', label: 'Teacher' },
-    { value: '👨‍⚕️', label: 'Doctor' },
-    { value: '👩‍⚕️', label: 'Doctor' },
-    { value: '👨‍🍳', label: 'Chef' },
-    { value: '👩‍🍳', label: 'Chef' },
-    { value: '👮', label: 'Police' },
-    { value: '🕵️', label: 'Detective' },
-    { value: '👷', label: 'Worker' },
-    { value: '👨‍🌾', label: 'Farmer' },
-    { value: '👩‍🌾', label: 'Farmer' },
-    { value: '👨‍🚀', label: 'Astronaut' },
-    { value: '👩‍🚀', label: 'Astronaut' },
-    { value: '🧑‍✈️', label: 'Pilot' },
-    { value: '👨‍💼', label: 'Manager' },
-    { value: '👩‍💼', label: 'Manager' },
-    { value: '🧑‍🔧', label: 'Mechanic' },
-    { value: '👨‍🎤', label: 'Singer' },
-    { value: '👩‍🎤', label: 'Singer' },
-    { value: '🧑‍🎤', label: 'Performer' },
-    { value: '👨‍💻', label: 'Engineer' },
-    { value: '👩‍💻', label: 'Engineer' },
-    { value: '🧑‍⚖️', label: 'Judge' },
-    { value: '👨‍🏫', label: 'Professor' },
-    { value: '👩‍🏫', label: 'Professor' },
-    { value: '🧑‍🚒', label: 'Firefighter' },
-    { value: '🥷', label: 'Ninja' },
     { value: '🦸', label: 'Hero' },
-    { value: '🦹', label: 'Villain' },
-    { value: '👑', label: 'Royal' }
+    { value: '🥷', label: 'Ninja' },
+    { value: '👨‍🚀', label: 'Astronaut' },
+    { value: '👑', label: 'Royal' },
+    { value: '👨‍🍳', label: 'Chef' }
   ];
   private readonly legacyAvatarMap: Record<string, string> = {
     'avatar1.png': '🧑‍💻',
@@ -140,12 +131,6 @@ export class BoardComponent implements OnInit {
     this.isDarkMode = storedTheme === 'true';
     this.loadTasks();
     this.checkDeadlines();
-    const userStr = localStorage.getItem('currentUser');
-    if (userStr) {
-      this.currentUser = JSON.parse(userStr);
-      this.currentUser.avatar = this.normalizeAvatarValue(this.currentUser.avatar);
-      localStorage.setItem('currentUser', JSON.stringify(this.currentUser));
-    }
     this.fetchTasksFromMockApi();
   }
 
@@ -175,7 +160,8 @@ export class BoardComponent implements OnInit {
       priority: this.newTask.priority as 'low' | 'medium' | 'high',
       dueDate: this.newTask.dueDate || '',
       createdDate: dateStr,
-      isEditing: false
+      isEditing: false,
+      attachments: []
     };
 
     const payload = {
@@ -290,7 +276,8 @@ export class BoardComponent implements OnInit {
     const newId = this.newColumnTitle.trim().toLowerCase().replace(/\s+/g, '-');
 
     // Check if column already exists
-    if (this.columns.some(c => c.id === newId)) {
+    const newTitle = this.newColumnTitle.trim().toLowerCase();
+    if (this.columns.some(c => c.id === newId || c.title.trim().toLowerCase() === newTitle)) {
       this.showNotification('A column with this name already exists.', 'error', 4000);
       return;
     }
@@ -481,7 +468,7 @@ export class BoardComponent implements OnInit {
     }, 1500);
   }
 
-  getConfettiStyle(i: number): any {
+  getConfettiStyle(i: number): { [property: string]: string } {
     const colors = ['#a855f7', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#ffffff'];
     const color = colors[i % colors.length];
 
@@ -511,39 +498,32 @@ export class BoardComponent implements OnInit {
 
   // ── Persistence ───────────────────────────────
   saveData() {
-    localStorage.setItem('boardData', JSON.stringify(this.columns));
+    const email = this.currentUser?.email || 'default';
+    localStorage.setItem(`boardData_${email}`, JSON.stringify(this.columns));
   }
 
   loadTasks() {
-    const savedData = localStorage.getItem('boardData');
+    const userStr = localStorage.getItem('currentUser');
+    if (userStr) {
+      this.currentUser = JSON.parse(userStr) as User;
+      this.currentUser.avatar = this.normalizeAvatarValue(this.currentUser.avatar);
+    }
+    const email = this.currentUser?.email || 'default';
+    const savedData = localStorage.getItem(`boardData_${email}`);
 
     if (savedData) {
       this.columns = JSON.parse(savedData);
       this.ensureDefaultColumnsAndOrder();
+      this.ensureTaskAttachments();
     } else {
-      // Check for legacy data to migrate
-      const todo = JSON.parse(localStorage.getItem('todo') || '[]');
-      const inProgress = JSON.parse(localStorage.getItem('inProgress') || '[]');
-      const done = JSON.parse(localStorage.getItem('done') || '[]');
-
-      if (todo.length > 0 || inProgress.length > 0 || done.length > 0) {
-        // Migrate
-        this.columns = [
-          { id: 'todo', title: 'To Do', tasks: todo, colorClass: 'dot-blue', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false },
-          { id: 'in-progress', title: 'In Progress', tasks: inProgress, colorClass: 'dot-yellow', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false },
-          { id: 'done', title: 'Done', tasks: done, colorClass: 'dot-green', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false }
-        ];
-        this.ensureDefaultColumnsAndOrder();
-        this.saveData();
-      } else {
-        // Default initialization if totally empty
-        this.columns = [
-          { id: 'todo', title: 'To Do', tasks: [], colorClass: 'dot-blue', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false },
-          { id: 'in-progress', title: 'In Progress', tasks: [], colorClass: 'dot-yellow', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false },
-          { id: 'done', title: 'Done', tasks: [], colorClass: 'dot-green', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false }
-        ];
-        this.ensureDefaultColumnsAndOrder();
-      }
+      this.columns = [
+        { id: 'todo', title: 'To Do', tasks: [], colorClass: 'dot-blue', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false },
+        { id: 'in-progress', title: 'In Progress', tasks: [], colorClass: 'dot-yellow', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false },
+        { id: 'done', title: 'Done', tasks: [], colorClass: 'dot-green', filterPriority: 'all', filterMonth: 'all', filterOverdue: false, showFilterMenu: false }
+      ];
+      this.ensureDefaultColumnsAndOrder();
+      this.ensureTaskAttachments();
+      this.saveData();
     }
   }
 
@@ -559,12 +539,15 @@ export class BoardComponent implements OnInit {
         this.columns.push(defCol);
       }
     }
+  }
 
-    const order: Record<string, number> = { 'todo': 0, 'in-progress': 1, 'done': 2 };
-    this.columns.sort((a, b) => {
-      const aOrder = order[a.id] ?? 99;
-      const bOrder = order[b.id] ?? 99;
-      return aOrder - bOrder;
+  private ensureTaskAttachments() {
+    this.columns.forEach(col => {
+      col.tasks.forEach(task => {
+        if (!task.attachments) {
+          task.attachments = [];
+        }
+      });
     });
   }
 
@@ -602,13 +585,11 @@ export class BoardComponent implements OnInit {
   }
 
   checkDeadlines() {
-    // Retain only temporary notifications when doing a deadline check
     this.notifications = this.notifications.filter(n => !n.isPersistent);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Only check tasks that are not in the "done" column
     const activeColumns = this.columns.filter(c => c.id !== 'done');
 
     activeColumns.forEach(col => {
@@ -663,38 +644,30 @@ export class BoardComponent implements OnInit {
   filterTasks(col: Column): Task[] {
     let tasks = col.tasks;
 
-    // 1. Global Search Term
     if (this.searchTerm) {
       tasks = tasks.filter(t => t.title.toLowerCase().includes(this.searchTerm.toLowerCase()));
     }
 
-    // 2. Priority Filter
     if (col.filterPriority && col.filterPriority !== 'all') {
       tasks = tasks.filter(t => t.priority === col.filterPriority);
     }
 
-    // 3. Month Filter
     if (col.filterMonth && col.filterMonth !== 'all') {
       tasks = tasks.filter(t => {
         if (!t.dueDate) return false;
-
-        // dueDate format: YYYY-MM-DD
         const dateParts = t.dueDate.split('-');
         if (dateParts.length >= 2) {
-          const taskMonth = dateParts[1]; // Keep as string (e.g. '02')
-          // Match exactly with the selected month string
+          const taskMonth = dateParts[1];
           return taskMonth === col.filterMonth;
         }
         return false;
       });
     }
 
-    // 4. Overdue Filter
     if (col.filterOverdue) {
       tasks = tasks.filter(t => this.getDueDateStatus(t.dueDate) === 'deadline-overdue');
     }
 
-    // 5. Dashboard-level overdue filter
     if (this.showOnlyOverdueTasks) {
       tasks = tasks.filter(t => this.getDueDateStatus(t.dueDate) === 'deadline-overdue');
     }
@@ -704,7 +677,6 @@ export class BoardComponent implements OnInit {
 
   toggleFilterMenu(col: Column, event: Event) {
     event.stopPropagation();
-    // Close other open menus
     this.columns.forEach(c => {
       if (c.id !== col.id) c.showFilterMenu = false;
     });
@@ -746,7 +718,79 @@ export class BoardComponent implements OnInit {
     return task.id;
   }
 
-  // ── User Profile ─────────────────────────────────
+  trackByAttachmentId(_: number, att: TaskAttachment): string {
+    return att.id;
+  }
+
+  isImageAttachment(att: TaskAttachment): boolean {
+    return att.mimeType.startsWith('image/');
+  }
+
+  triggerFileInput(inputId: string, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+    }
+    const el = document.getElementById(inputId) as HTMLInputElement | null;
+    if (el) {
+      el.click();
+    }
+  }
+
+  onAttachmentSelected(task: Task, event: Event) {
+    const input = event.target as HTMLInputElement | null;
+    if (!input?.files || input.files.length === 0) return;
+
+    const files = Array.from(input.files);
+    input.value = '';
+
+    files.forEach(file => {
+      if (file.size > this.maxAttachmentSizeBytes) {
+        this.showNotification(`"${file.name}" is larger than 5MB.`, 'error', 4000);
+        return;
+      }
+
+      if (!this.allowedAttachmentMimeTypes.includes(file.type)) {
+        this.showNotification(`"${file.name}" type is not allowed.`, 'error', 4000);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const url = typeof reader.result === 'string' ? reader.result : '';
+        if (!url) {
+          this.showNotification(`Failed to read "${file.name}".`, 'error', 4000);
+          return;
+        }
+
+        const attachment: TaskAttachment = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name,
+          url,
+          mimeType: file.type,
+          size: file.size,
+          uploadedAt: new Date().toISOString()
+        };
+
+        if (!task.attachments) {
+          task.attachments = [];
+        }
+        task.attachments.unshift(attachment);
+        this.saveData();
+        this.showNotification(`Attachment "${file.name}" added.`, 'success', 2500);
+      };
+      reader.onerror = () => {
+        this.showNotification(`Failed to read "${file.name}".`, 'error', 4000);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  removeAttachment(task: Task, attachmentId: string) {
+    if (!task.attachments) return;
+    task.attachments = task.attachments.filter(att => att.id !== attachmentId);
+    this.saveData();
+  }
+
   logout() {
     this.showProfileDropdown = false;
     this.showLogoutModal = true;
@@ -760,11 +804,11 @@ export class BoardComponent implements OnInit {
 
   editProfile() {
     this.showProfileDropdown = false;
+    if (!this.currentUser) return;
     this.editUserObj = {
       ...this.currentUser,
-      avatar: this.normalizeAvatarValue(this.currentUser?.avatar)
+      avatar: this.normalizeAvatarValue(this.currentUser.avatar)
     };
-    this.avatarSearchTerm = '';
     this.showEditProfileModal = true;
   }
 
@@ -782,20 +826,20 @@ export class BoardComponent implements OnInit {
     this.editUserObj.avatar = this.normalizeAvatarValue(this.editUserObj.avatar);
 
     const rawUsers = localStorage.getItem('users');
-    let users = rawUsers ? JSON.parse(rawUsers) : [];
+    let users: User[] = rawUsers ? JSON.parse(rawUsers) as User[] : [];
 
-    const existing = users.find((u: any) => u.username === this.editUserObj.username && u.email !== this.currentUser.email);
+    if (!this.currentUser) return;
+
+    const existing = users.find((u: User) => u.username === this.editUserObj.username && u.email !== this.currentUser!.email);
     if (existing) {
       this.showNotification('Username already taken.', 'error', 3000);
       return;
     }
 
-    const idx = users.findIndex((u: any) => u.email === this.currentUser.email);
+    const idx = users.findIndex((u: User) => u.email === this.currentUser!.email);
     if (idx !== -1) {
       users[idx] = { ...users[idx], ...this.editUserObj };
       localStorage.setItem('users', JSON.stringify(users));
-    } else {
-      // If user not in array for some reason, just add it back or skip.
     }
 
     this.currentUser = { ...this.currentUser, ...this.editUserObj };
@@ -809,26 +853,13 @@ export class BoardComponent implements OnInit {
     return this.normalizeAvatarValue(avatar);
   }
 
-  get filteredAvatarOptions() {
-    const search = this.avatarSearchTerm.trim().toLowerCase();
-    if (!search) return this.avatarOptions;
-    return this.avatarOptions.filter(option => option.label.toLowerCase().includes(search));
-  }
-
   private normalizeAvatarValue(avatar: string | undefined): string {
-    if (!avatar) {
-      return '🧑‍💻';
-    }
-
-    if (this.legacyAvatarMap[avatar]) {
-      return this.legacyAvatarMap[avatar];
-    }
-
+    if (!avatar) return '🧑‍💻';
+    if (this.legacyAvatarMap[avatar]) return this.legacyAvatarMap[avatar];
     const isValidOption = this.avatarOptions.some(option => option.value === avatar);
     return isValidOption ? avatar : '🧑‍💻';
   }
 
-  // ── Getters for backward compatibility in HTML ────
   get todo(): Task[] {
     return this.columns.find(c => c.id === 'todo')?.tasks || [];
   }
@@ -860,14 +891,13 @@ export class BoardComponent implements OnInit {
       .reduce((sum, col) => sum + col.tasks.filter(task => this.getDueDateStatus(task.dueDate) === 'deadline-overdue').length, 0);
   }
 
-  get overduePercentage(): number {
+  getColumnProgress(col: Column): number {
     if (this.totalTasksCount === 0) return 0;
-    return Math.round((this.overdueTasksCount / this.totalTasksCount) * 100);
+    return Math.round((col.tasks.length / this.totalTasksCount) * 100);
   }
 
   get columnDashboardStats(): ColumnDashboardStat[] {
     const total = this.totalTasksCount;
-
     return this.columns.map(col => ({
       id: col.id,
       title: col.title,
@@ -879,5 +909,15 @@ export class BoardComponent implements OnInit {
 
   trackByColumnStatId(_: number, stat: ColumnDashboardStat): string {
     return stat.id;
+  }
+
+  get connectedDropListIds(): string[] {
+    return this.columns.map(col => col.id);
+  }
+
+  dropColumn(event: CdkDragDrop<Column[]>) {
+    if (event.previousIndex === event.currentIndex) return;
+    moveItemInArray(this.columns, event.previousIndex, event.currentIndex);
+    this.saveData();
   }
 }

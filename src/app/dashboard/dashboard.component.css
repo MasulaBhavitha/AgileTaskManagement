@@ -26,19 +26,46 @@
   margin-bottom: 24px;
 }
 
-.title-block h1 {
-  margin: 0;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.app-logo {
+  height: 120px;
+  width: 120px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  margin: -40px -20px -40px -20px;
+}
+
+.brand h1 {
   font-size: 32px;
   font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.text-purple {
   color: #5b4de8;
 }
 
-.title-block p {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--text-muted);
-  font-weight: 600;
+.text-gradient {
+  background: linear-gradient(135deg, #5b4de8, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
+
+.page-indicator {
+  font-size: 20px;
+  color: #94a3b8;
+  font-weight: 600;
+  margin-left: 12px;
+  vertical-align: middle;
+}
+
 
 .header-actions {
   display: flex;

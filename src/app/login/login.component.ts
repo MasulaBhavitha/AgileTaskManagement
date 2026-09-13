@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { AngularFireAuth } from '@angular/fire/compat/auth';
+import { User } from '../models/user.model';
 
 @Component({
     selector: 'app-login',
@@ -26,9 +27,9 @@ export class LoginComponent {
 
     private setLocalSession(email: string, displayName?: string | null) {
         const rawUsers = localStorage.getItem('users');
-        const users = rawUsers ? JSON.parse(rawUsers) : [];
+        const users: User[] = rawUsers ? JSON.parse(rawUsers) as User[] : [];
 
-        let userProfile = users.find((u: any) => u.email === email);
+        let userProfile = users.find((u: User) => u.email === email);
         if (!userProfile) {
             const fallbackName = displayName?.trim() || email.split('@')[0];
             userProfile = {
@@ -62,10 +63,10 @@ export class LoginComponent {
             this.setLocalSession(this.email, fbUser?.displayName);
             this.showLoginSuccess = true;
             setTimeout(() => {
-                this.router.navigate(['/dashboard']);
+                this.router.navigate(['/board']);
             }, 500);
-        } catch (error: any) {
-            this.errorMessage = error?.message ?? 'Login failed.';
+        } catch (error: unknown) {
+            this.errorMessage = error instanceof Error ? error.message : 'Login failed.';
         }
     }
 
@@ -81,8 +82,8 @@ export class LoginComponent {
         try {
             await this.authService.forgotPassword(this.resetEmail);
             this.resetMessage = 'Reset link sent. Check your email.';
-        } catch (error: any) {
-            this.resetError = error?.message ?? 'Failed to send reset email.';
+        } catch (error: unknown) {
+            this.resetError = error instanceof Error ? error.message : 'Failed to send reset email.';
         }
     }
 
@@ -96,9 +97,9 @@ export class LoginComponent {
                 throw new Error('No email returned from Google account.');
             }
             this.setLocalSession(email, user?.displayName);
-            this.router.navigate(['/dashboard']);
-        } catch (error: any) {
-            this.errorMessage = error?.message ?? 'Google sign-in failed.';
+            this.router.navigate(['/board']);
+        } catch (error: unknown) {
+            this.errorMessage = error instanceof Error ? error.message : 'Google sign-in failed.';
         }
     }
 }

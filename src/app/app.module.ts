@@ -12,10 +12,14 @@ import { BoardComponent } from './board/board.component';
 import { LoginComponent } from './login/login.component';
 import { SignupComponent } from './signup/signup.component';
 import { DashboardComponent } from './dashboard/dashboard.component';
+import { AddTaskModalComponent } from './board/modals/add-task-modal.component';
+import { EditColumnModalComponent } from './board/modals/edit-column-modal.component';
+import { DeleteConfirmModalComponent } from './board/modals/delete-confirm-modal.component';
+import { EditProfileModalComponent } from './board/modals/edit-profile-modal.component';
 
 import { AngularFireModule } from '@angular/fire/compat';
 import { AngularFireAuthModule } from '@angular/fire/compat/auth';
-import {environment} from '../environments/environment';
+import { environment } from '../environments/environment';
 const routes: Routes = [
     { path: '', redirectTo: 'login', pathMatch: 'full' },
     { path: 'login', component: LoginComponent },
@@ -30,7 +34,11 @@ const routes: Routes = [
         BoardComponent,
         LoginComponent,
         SignupComponent,
-        DashboardComponent
+        DashboardComponent,
+        AddTaskModalComponent,
+        EditColumnModalComponent,
+        DeleteConfirmModalComponent,
+        EditProfileModalComponent
     ],
     imports: [
         BrowserModule,

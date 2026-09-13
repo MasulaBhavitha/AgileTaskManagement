@@ -1,0 +1,19 @@
+<div class="modal-overlay" (click)="cancelled.emit()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <h3>Add New Task</h3>
+    <input class="modal-input" [(ngModel)]="newTask.title" placeholder="Task title *">
+    <textarea class="modal-textarea" [(ngModel)]="newTask.description" placeholder="Description (optional)"></textarea>
+    <label class="modal-label">Due Date</label>
+    <input class="modal-input" [(ngModel)]="newTask.dueDate" type="date">
+    <label class="modal-label">Priority</label>
+    <select class="modal-select" [(ngModel)]="newTask.priority">
+      <option value="low">Low</option>
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+    </select>
+    <div class="modal-actions">
+      <button class="cancel-btn" (click)="cancelled.emit()">Cancel</button>
+      <button class="save-btn" (click)="confirmed.emit()">Add Task</button>
+    </div>
+  </div>
+</div>

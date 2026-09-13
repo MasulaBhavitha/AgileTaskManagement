@@ -1,0 +1,149 @@
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 20px;
+  padding: 28px 28px 24px;
+  width: 420px;
+  max-width: 95vw;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.modal.profile-modal {
+  background: linear-gradient(145deg, #f5ebff 0%, #efe2ff 55%, #e9d5ff 100%);
+  border: 1px solid #d8b4fe;
+}
+
+.modal h3 {
+  margin: 0 0 18px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.modal p {
+  color: #475569;
+  margin: 0 0 20px;
+  font-size: 14px;
+}
+
+.modal-input,
+.modal-textarea,
+.modal-select {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #e5e7eb;
+  font-size: 14px;
+  outline: none;
+  font-family: inherit;
+}
+
+.modal-input:focus,
+.modal-textarea:focus,
+.modal-select:focus {
+  border-color: #4f46e5;
+}
+
+.modal-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.modal-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.save-btn,
+.cancel-btn,
+.danger-btn {
+  padding: 9px 22px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.save-btn {
+  border: none;
+  background: #5b4de8;
+  color: #fff;
+}
+
+.cancel-btn {
+  border: 1.5px solid #dde1f0;
+  background: #fff;
+  color: #6b7280;
+}
+
+.danger-btn {
+  border: none;
+  background: #ef4444;
+  color: #fff;
+}
+
+.profile-modal h3,
+.profile-modal .modal-label {
+  color: #5b21b6;
+}
+
+.profile-modal .modal-input,
+.profile-modal .modal-select {
+  background: #ffffff;
+  border-color: #d8b4fe;
+}
+
+.avatar-picker-grid {
+  max-height: 210px;
+  overflow-y: auto;
+  border: 1px solid #d8b4fe;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.avatar-option-btn {
+  border: 1px solid transparent;
+  background: #ffffff;
+  border-radius: 10px;
+  height: 40px;
+  width: 100%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-option-btn.selected {
+  background: #ede9fe;
+  border-color: #8b5cf6;
+}
+
+.avatar-option-emoji {
+  font-size: 22px;
+  line-height: 1;
+}

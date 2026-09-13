@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { User } from '../models/user.model';
 
 @Component({
     selector: 'app-signup',
@@ -19,9 +20,9 @@ export class SignupComponent {
 
     private setLocalSession(email: string, displayName?: string | null) {
         const rawUsers = localStorage.getItem('users');
-        const users = rawUsers ? JSON.parse(rawUsers) : [];
+        const users: User[] = rawUsers ? JSON.parse(rawUsers) as User[] : [];
 
-        let userProfile = users.find((u: any) => u.email === email);
+        let userProfile = users.find((u: User) => u.email === email);
         if (!userProfile) {
             const fallbackName = displayName?.trim() || email.split('@')[0];
             userProfile = {
@@ -39,7 +40,7 @@ export class SignupComponent {
                 role: userProfile.role || this.role || 'student',
                 avatar: userProfile.avatar || this.avatar || 'explorer'
             };
-            const existingIndex = users.findIndex((u: any) => u.email === email);
+            const existingIndex = users.findIndex((u: User) => u.email === email);
             if (existingIndex !== -1) {
                 users[existingIndex] = userProfile;
                 localStorage.setItem('users', JSON.stringify(users));
@@ -60,9 +61,9 @@ export class SignupComponent {
             }
             this.email = email;
             this.setLocalSession(email, user?.displayName);
-            this.router.navigate(['/dashboard']);
-        } catch (error: any) {
-            this.errorMessage = error?.message ?? 'Google sign-in failed.';
+            this.router.navigate(['/board']);
+        } catch (error: unknown) {
+            this.errorMessage = error instanceof Error ? error.message : 'Google sign-in failed.';
         }
     }
 
@@ -81,9 +82,9 @@ export class SignupComponent {
         try {
             await this.authService.emailSignup(this.email, this.password, this.username);
             const rawUsers = localStorage.getItem('users');
-            const users = rawUsers ? JSON.parse(rawUsers) : [];
-            const existingIndex = users.findIndex((u: any) => u.email === this.email);
-            const userProfile = {
+            const users: User[] = rawUsers ? JSON.parse(rawUsers) as User[] : [];
+            const existingIndex = users.findIndex((u: User) => u.email === this.email);
+            const userProfile: User = {
                 email: this.email,
                 username: this.username.trim(),
                 role: this.role,
@@ -96,9 +97,9 @@ export class SignupComponent {
             }
             localStorage.setItem('users', JSON.stringify(users));
             localStorage.setItem('currentUser', JSON.stringify(userProfile));
-            this.router.navigate(['/dashboard']);
-        } catch (error: any) {
-            this.errorMessage = error?.message ?? 'Signup failed.';
+            this.router.navigate(['/board']);
+        } catch (error: unknown) {
+            this.errorMessage = error instanceof Error ? error.message : 'Signup failed.';
         }
     }
 }

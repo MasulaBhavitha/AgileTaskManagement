@@ -4,6 +4,7 @@ import { Task } from '../models/task.model';
 import { ChartData, ChartOptions } from 'chart.js';
 import { AngularFireAuth } from '@angular/fire/compat/auth';
 import { AuthService } from '../services/auth.service';
+import { User } from '../models/user.model';
 
 interface Column {
   id: string;
@@ -66,32 +67,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private loadColumnsFromStorage() {
-    const savedData = localStorage.getItem('boardData');
+    const userStr = localStorage.getItem('currentUser');
+    const user = userStr ? JSON.parse(userStr) as User : null;
+    const email = user?.email || 'default';
+    const savedData = localStorage.getItem(`boardData_${email}`);
+    
     if (savedData) {
       this.columns = JSON.parse(savedData);
       this.ensureDefaultColumnsAndOrder();
       return;
     }
 
-    const todo = JSON.parse(localStorage.getItem('todo') || '[]');
-    const inProgress = JSON.parse(localStorage.getItem('inProgress') || '[]');
-    const done = JSON.parse(localStorage.getItem('done') || '[]');
-
-    if (todo.length > 0 || inProgress.length > 0 || done.length > 0) {
-      this.columns = [
-        { id: 'todo', title: 'To Do', tasks: todo, colorClass: 'dot-blue' },
-        { id: 'in-progress', title: 'In Progress', tasks: inProgress, colorClass: 'dot-yellow' },
-        { id: 'done', title: 'Done', tasks: done, colorClass: 'dot-green' }
-      ];
-      this.ensureDefaultColumnsAndOrder();
-      return;
-    }
-
+    // Default initialization for dashboard if no data found
     this.columns = [
       { id: 'todo', title: 'To Do', tasks: [], colorClass: 'dot-blue' },
       { id: 'in-progress', title: 'In Progress', tasks: [], colorClass: 'dot-yellow' },
       { id: 'done', title: 'Done', tasks: [], colorClass: 'dot-green' }
     ];
+    this.ensureDefaultColumnsAndOrder();
   }
 
   private ensureDefaultColumnsAndOrder() {
@@ -303,7 +296,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private watchBoardDataChanges() {
     this.storageListener = (event: StorageEvent) => {
-      if (event.key === 'boardData') {
+      const userStr = localStorage.getItem('currentUser');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const email = user?.email || 'default';
+      const userKey = `boardData_${email}`;
+      
+      if (event.key === userKey) {
         this.refreshFromStorage();
       }
     };

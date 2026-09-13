@@ -1,92 +1,107 @@
 <div class="auth-container">
-    <div class="auth-card">
-        <h2>Welcome Back</h2>
-        <p>Sign in to your account</p>
-        <form (ngSubmit)="onLogin()">
-            <div class="form-group">
-                <label for="email">Email</label>
-                <div class="input-wrapper">
-                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                    <input type="email" id="email" name="email" [(ngModel)]="email"
-                        placeholder="Enter your email" required>
+    <div class="auth-content">
+        <!-- BRANDING -->
+        <div class="brand-header">
+            <h1 class="brand-name">Task<span class="brand-text-purple">Tracker</span></h1>
+            <p class="brand-subtitle">AGILE TASK MANAGEMENT</p>
+        </div>
+
+        <!-- AUTH CARD -->
+        <div class="auth-card">
+            <h2>Welcome Back</h2>
+            <p>Pick up where you left off.</p>
+
+            <form (ngSubmit)="onLogin()">
+                <div class="form-group">
+                    <label for="email">USERNAME</label>
+                    <div class="input-wrapper">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <input type="email" id="email" name="email" [(ngModel)]="email" placeholder="Enter your username"
+                            required>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.5rem;">
+                    <label for="password">PASSWORD</label>
+                    <div class="input-wrapper">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        <input type="password" id="password" name="password" [(ngModel)]="password"
+                            placeholder="Enter your password" required>
+                        <svg class="pass-toggle" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="forgot-link-wrapper">
+                    <a (click)="toggleReset()" class="forgot-link">Forgot password?</a>
+                </div>
+
+                <div *ngIf="errorMessage" class="error-msg" style="text-align: center; margin-bottom: 1rem;">
+                    {{ errorMessage }}
+                </div>
+
+                <button type="submit" class="auth-btn">Sign In &rarr;</button>
+            </form>
+
+            <!-- Reset Password Form -->
+            <div *ngIf="showResetForm" class="reset-overlay">
+                <div class="reset-card">
+                    <h3>Reset Password</h3>
+                    <p>Enter your email to receive a reset link.</p>
+                    
+                    <div class="form-group">
+                        <label for="resetEmail">EMAIL ADDRESS</label>
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                            <input type="email" id="resetEmail" name="resetEmail" [(ngModel)]="resetEmail" 
+                                placeholder="you@example.com" required>
+                        </div>
+                    </div>
+
+                    <div *ngIf="resetMessage" class="success-msg">{{ resetMessage }}</div>
+                    <div *ngIf="resetError" class="error-msg">{{ resetError }}</div>
+
+                    <button (click)="onResetPassword()" class="auth-btn">Send Link</button>
+                    <button (click)="toggleReset()" class="back-btn">Back to Login</button>
                 </div>
             </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <div class="input-wrapper">
-                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                    <input type="password" id="password" name="password" [(ngModel)]="password"
-                        placeholder="Enter password" required>
-                </div>
-            </div>
-            <div class="forgot-row">
-                <button type="button" class="link-btn" (click)="toggleReset()">
-                    Forgot password?
+
+            <div class="oauth-section">
+                <div class="divider"><span>OR</span></div>
+                <button type="button" class="google-btn" (click)="onGoogleLogin()">
+                    <img class="google-icon" src="assets/google-logo.svg" alt="Google">
+                    Sign in with Google
                 </button>
             </div>
 
-            <div *ngIf="errorMessage" class="error-msg global-error"
-                style="text-align: center; margin-bottom: 1rem; font-weight: 600;">
-                {{ errorMessage }}
+            <div class="auth-links">
+                Don't have an account? <a routerLink="/signup">Sign up</a>
             </div>
-
-            <button type="submit" class="auth-btn">Login</button>
-        </form>
-        <div class="reset-panel" *ngIf="showResetForm">
-            <p class="reset-text">Enter your email and we will send a reset link.</p>
-            <div class="form-group">
-                <label for="resetEmail">Email Address</label>
-                <div class="input-wrapper">
-                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                        <polyline points="22,6 12,13 2,6"></polyline>
-                    </svg>
-                    <input type="email" id="resetEmail" name="resetEmail" [(ngModel)]="resetEmail"
-                        placeholder="you@example.com">
-                </div>
-            </div>
-            <div *ngIf="resetError" class="error-msg global-error" style="margin-bottom: 0.75rem;">
-                {{ resetError }}
-            </div>
-            <div *ngIf="resetMessage" class="success-msg" style="margin-bottom: 0.75rem;">
-                {{ resetMessage }}
-            </div>
-            <button type="button" class="auth-btn secondary-btn" (click)="onResetPassword()">
-                Send reset link
-            </button>
-        </div>
-        <div class="oauth-section" style="margin-top: 1.25rem;">
-            <div class="divider"><span>or</span></div>
-            <button type="button" class="google-btn" (click)="onGoogleLogin()">
-                <span class="google-icon">G</span>
-                Continue with Google
-            </button>
-        </div>
-        <div class="auth-links">
-            Don't have an account? <a routerLink="/signup">Sign up</a>
         </div>
     </div>
 
     <!-- Login Success Toast -->
     <div class="success-toast" *ngIf="showLoginSuccess">
-        <div class="success-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
         <div class="toast-content">
-            <h3>Login Successful!</h3>
-            <p>Redirecting...</p>
+            <h3 style="margin:0; font-size: 14px; color: #fff;">Login Successful!</h3>
+            <p style="margin:0; font-size: 12px; color: rgba(255,255,255,0.5);">Redirecting...</p>
         </div>
     </div>
 </div>
